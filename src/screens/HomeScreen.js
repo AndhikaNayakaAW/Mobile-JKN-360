@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Image,
   ActivityIndicator,
@@ -8,6 +8,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  Dimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
@@ -24,6 +25,9 @@ const assets = {
   lainnya: require('../../assets/images/lainya.png'),
   strava: require('../../assets/images/strava.png'),
   logojkn: require('../../assets/images/logojkn.png'),
+  heavy: require('../../assets/images/heavy.png'),
+  profilePhoto: require('../../assets/images/foto.jpeg'),
+  heartRate: require('../../assets/images/heartr.png'),
 };
 
 export default function HomeScreen() {
@@ -44,68 +48,174 @@ export default function HomeScreen() {
     [missionsToday]
   );
 
-  const topFeatures = [
-    {
-      title: 'Gamifikasi',
-      icon: assets.gamifikasi,
-      navigateTo: 'Gamifikasi',
-    },
-    {
-      title: 'Profil Pekerjaan',
-      iconName: 'briefcase-outline',
-      navigateTo: 'Profil Pekerjaan',
-    },
-    {
-      title: 'Follow-Up MCU',
-      icon: assets.mcu,
-      navigateTo: 'Follow-Up MCU',
-      badge: `Risk: ${mcu.riskLevel}`,
-    },
-    {
-      title: 'Integrasi IoT',
-      icon: assets.iot,
-      navigateTo: 'Integrasi IoT',
-    },
-  ];
+  const riskPalette = {
+    Tinggi: { accent: '#ef4444', surface: '#fee2e2' },
+    Sedang: { accent: '#f97316', surface: '#ffedd5' },
+    Rendah: { accent: '#10b981', surface: '#d1fae5' },
+  };
 
-  const bottomFeatures = [
-    {
-      title: 'Gate NFNE',
-      icon: assets.gate,
-      navigateTo: 'Gate NFNE',
-    },
-    {
-      title: 'Follow-Up MCU',
-      icon: assets.mcu,
-      navigateTo: 'Follow-Up MCU',
-      badge: `Risk: ${mcu.riskLevel}`,
-    },
-    {
-      title: 'Laporan Aktivitas',
-      icon: assets.aktivitas,
-      navigateTo: 'Laporan Aktivitas',
-    },
-    {
-      title: 'Menu Lainnya',
-      icon: assets.lainnya,
-      navigateTo: 'Menu Lainnya',
-    },
-  ];
+  const riskTheme = riskPalette[mcu.riskLevel] || riskPalette.Sedang;
+  const isIotConnected = useMemo(
+    () => Boolean(iot?.strava?.stepsToday || iot?.bloodPressure?.hr),
+    [iot]
+  );
+  const deviceTheme = isIotConnected
+    ? { accent: '#10b981', surface: '#d1fae5', label: 'Terhubung' }
+    : { accent: '#ef4444', surface: '#fee2e2', label: 'Belum Terhubung' };
 
-  const partnerCards = [
-    {
-      title: 'STRAVA',
-      subtitle: `${iot.strava.stepsToday.toLocaleString()} langkah`,
-      meta: `Sinkron ${formatTime(iot.strava.syncedAt)}`,
-      icon: assets.strava,
-    },
-    {
-      title: `${iot.bloodPressure.systolic}/${iot.bloodPressure.diastolic} mmHg`,
-      subtitle: 'Detak Jantung',
-      meta: `${iot.bloodPressure.hr} bpm`,
-      iconName: 'pulse-outline',
-    },
-  ];
+  const featureItems = useMemo(
+    () => [
+      {
+        title: 'Gamifikasi',
+        icon: assets.gamifikasi,
+        navigateTo: 'Gamifikasi',
+      },
+      {
+        title: 'Profil Pekerjaan',
+        iconName: 'briefcase-outline',
+        navigateTo: 'Profil Pekerjaan',
+      },
+      {
+        title: 'Follow-Up MCU',
+        icon: assets.mcu,
+        navigateTo: 'Follow-Up MCU',
+        badge: `Risk: ${mcu.riskLevel}`,
+        wrapperColor: riskTheme.surface,
+        iconTint: riskTheme.accent,
+        badgeColor: riskTheme.surface,
+        badgeTextColor: riskTheme.accent,
+      },
+      {
+        title: 'Collective Devices',
+        icon: assets.iot,
+        navigateTo: 'Integrasi IoT',
+        badge: deviceTheme.label,
+        wrapperColor: deviceTheme.surface,
+        iconTint: deviceTheme.accent,
+        badgeColor: deviceTheme.surface,
+        badgeTextColor: deviceTheme.accent,
+      },
+      {
+        title: 'Gate NFNE',
+        icon: assets.gate,
+        navigateTo: 'Gate NFNE',
+      },
+      {
+        title: 'Laporan Aktivitas',
+        icon: assets.aktivitas,
+        navigateTo: 'Laporan Aktivitas',
+      },
+      {
+        title: 'Menu Lainnya',
+        icon: assets.lainnya,
+        navigateTo: 'Menu Lainnya',
+      },
+    ],
+    [deviceTheme, mcu.riskLevel, riskTheme]
+  );
+
+  const partnerCards = useMemo(
+    () => [
+      {
+        title: 'STRAVA',
+        subtitle: `${iot.strava.stepsToday.toLocaleString()} langkah`,
+        meta: `Sinkron ${formatTime(iot.strava.syncedAt)}`,
+        icon: assets.strava,
+        metaColor: '#1d9bf0',
+        iconBackground: '#ecf4ff',
+      },
+      {
+        title: `${iot.bloodPressure.systolic}/${iot.bloodPressure.diastolic} mmHg`,
+        subtitle: 'Detak Jantung',
+        meta: `${iot.bloodPressure.hr} bpm`,
+        icon: assets.heartRate,
+        metaColor: '#ef4444',
+        iconBackground: '#fee2e2',
+      },
+      {
+        title: 'HEAVY',
+        subtitle: 'Sinkron latihan kekuatan',
+        meta: 'Terhubung',
+        icon: assets.heavy,
+        metaColor: '#10b981',
+        iconBackground: '#dcfce7',
+      },
+    ],
+    [iot]
+  );
+
+  const voucherAds = useMemo(
+    () => [
+      {
+        id: 'padel',
+        title: 'Voucher Padel Court',
+        description: 'Diskon 1 jam sewa lapangan padel partner resmi.',
+        points: 200,
+      },
+      {
+        id: 'minisoccer',
+        title: 'Voucher Mini Soccer',
+        description: 'Hemat 50% sewa lapangan mini soccer komunitas.',
+        points: 180,
+      },
+      {
+        id: 'gym',
+        title: 'Voucher Gym Premium',
+        description: 'Akses harian ke gym rekanan pilihan.',
+        points: 220,
+      },
+      {
+        id: 'pilates',
+        title: 'Voucher Kelas Pilates',
+        description: 'Ikuti sesi pilates grup bersama instruktur ahli.',
+        points: 210,
+      },
+    ],
+    []
+  );
+
+  const voucherScrollRef = useRef(null);
+  const voucherIndexRef = useRef(0);
+  const [activeVoucherIndex, setActiveVoucherIndex] = useState(0);
+  const { width } = Dimensions.get('window');
+  const voucherCardWidth = Math.max(width - 48, 260);
+
+  useEffect(() => {
+    if (voucherAds.length < 2) {
+      return undefined;
+    }
+    const ticker = setInterval(() => {
+      if (!voucherScrollRef.current) {
+        return;
+      }
+      voucherIndexRef.current = (voucherIndexRef.current + 1) % voucherAds.length;
+      voucherScrollRef.current.scrollTo({
+        x: voucherIndexRef.current * voucherCardWidth,
+        animated: true,
+      });
+      setActiveVoucherIndex(voucherIndexRef.current);
+    }, 4000);
+    return () => clearInterval(ticker);
+  }, [voucherAds.length, voucherCardWidth]);
+
+  const handleVoucherMomentumEnd = (event) => {
+    if (!voucherAds.length) {
+      return;
+    }
+    const offsetX = event.nativeEvent.contentOffset.x;
+    const nextIndex = Math.round(offsetX / voucherCardWidth);
+    voucherIndexRef.current = nextIndex;
+    setActiveVoucherIndex(nextIndex);
+  };
+
+  const gaugeTarget = 200;
+  const totalPoints = missionStats.points || 0;
+  const gaugeProgress = Math.min(totalPoints / gaugeTarget, 1);
+  const remainingPoints = Math.max(gaugeTarget - totalPoints, 0);
+  const gaugeProgressPct = Math.min(
+    Math.max(Math.round(gaugeProgress * 100), gaugeProgress > 0 ? 8 : 0),
+    100
+  );
 
   const handleFeaturePress = (feature) => {
     if (feature.externalUrl) {
@@ -134,7 +244,7 @@ export default function HomeScreen() {
           </View>
           <View style={styles.coachCard}>
             <View style={styles.coachRow}>
-              <Image source={assets.gate} style={styles.coachAvatar} />
+              <Image source={assets.profilePhoto} style={styles.coachAvatar} />
               <View style={styles.coachContent}>
                 <Text style={styles.coachTitle}>AI Health Coach</Text>
                 <Text style={styles.coachMessage}>
@@ -155,9 +265,31 @@ export default function HomeScreen() {
           </View>
         </LinearGradient>
 
+        <View style={styles.healthGaugeCard}>
+          <View style={styles.healthGaugeHeader}>
+            <Text style={styles.healthGaugeTitle}>Health Gauge</Text>
+            <Text style={styles.healthGaugePoints}>
+              {totalPoints.toLocaleString('id-ID')} poin
+            </Text>
+          </View>
+          <Text style={styles.healthGaugeSubtitle}>
+            Tukarkan poinmu dengan voucher olahraga dan kebugaran pilihan.
+          </Text>
+          <View style={styles.healthGaugeMeter}>
+            <View
+              style={[styles.healthGaugeMeterFill, { width: `${gaugeProgressPct}%` }]}
+            />
+          </View>
+          <Text style={styles.healthGaugeMeta}>
+            {remainingPoints > 0
+              ? `${remainingPoints.toLocaleString('id-ID')} poin lagi menuju voucher berikutnya`
+              : 'Siap menukar voucher sekarang'}
+          </Text>
+        </View>
+
         <View style={styles.sectionCard}>
-          <View style={styles.featureRow}>
-            {topFeatures.map((feature) => (
+          <View style={styles.featureGrid}>
+            {featureItems.map((feature) => (
               <FeatureButton
                 key={feature.title}
                 feature={feature}
@@ -169,25 +301,65 @@ export default function HomeScreen() {
 
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>Terhubung dengan</Text>
-          <Text style={styles.sectionTitle}>Terhubung dengan</Text>
-        </View>
-        <View style={styles.partnerRow}>
-          {partnerCards.map((card, index) => (
-            <PartnerCard
-              key={card.title}
-              card={card}
-              style={index === 0 ? styles.partnerCardLeft : styles.partnerCardRight}
-            />
-          ))}
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => navigation.navigate('Integrasi IoT')}
+          >
+            <Text style={styles.sectionLink}>Collective Devices</Text>
+          </TouchableOpacity>
         </View>
 
-        <View style={styles.sectionCard}>
-          <View style={styles.featureRow}>
-            {bottomFeatures.map((feature) => (
-              <FeatureButton
-                key={feature.title}
-                feature={feature}
-                onPress={() => handleFeaturePress(feature)}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.partnerScroll}
+          contentContainerStyle={styles.partnerScrollContent}
+        >
+          {partnerCards.map((card) => (
+            <PartnerCard key={card.title} card={card} />
+          ))}
+        </ScrollView>
+
+        <View style={styles.voucherSection}>
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            ref={voucherScrollRef}
+            onMomentumScrollEnd={handleVoucherMomentumEnd}
+            contentContainerStyle={[
+              styles.voucherScrollContent,
+              { paddingRight: voucherAds.length > 1 ? 24 : 0 },
+            ]}
+          >
+            {voucherAds.map((ad) => (
+              <View key={ad.id} style={[styles.voucherCard, { width: voucherCardWidth }]}>
+                <Text style={styles.voucherTitle}>{ad.title}</Text>
+                <Text style={styles.voucherDescription}>{ad.description}</Text>
+                <View style={styles.voucherMetaRow}>
+                  <View style={styles.voucherPointsPill}>
+                    <Ionicons name="star" size={14} color="#facc15" />
+                    <Text style={styles.voucherPointsText}>{ad.points} poin</Text>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.voucherAction}
+                    activeOpacity={0.85}
+                    onPress={() => navigation.navigate('Gamifikasi')}
+                  >
+                    <Text style={styles.voucherActionText}>Tukar</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ))}
+          </ScrollView>
+          <View style={styles.voucherIndicatorRow}>
+            {voucherAds.map((ad, index) => (
+              <View
+                key={ad.id}
+                style={[
+                  styles.voucherIndicator,
+                  index === activeVoucherIndex && styles.voucherIndicatorActive,
+                ]}
               />
             ))}
           </View>
@@ -210,36 +382,62 @@ export default function HomeScreen() {
   );
 }
 
-const FeatureButton = ({ feature, onPress }) => (
-  <TouchableOpacity style={styles.featureButton} activeOpacity={0.85} onPress={onPress}>
-    <View style={styles.featureIconWrapper}>
-      {feature.iconName ? (
-        <Ionicons name={feature.iconName} size={32} color="#1d9bf0" />
-      ) : (
-        <Image source={feature.icon} style={styles.featureIcon} resizeMode="contain" />
-      )}
-    </View>
-    <Text style={styles.featureLabel}>{feature.title}</Text>
-    {feature.badge ? (
-      <View style={styles.badge}>
-        <Text style={styles.badgeText}>{feature.badge}</Text>
+const FeatureButton = ({ feature, onPress }) => {
+  const wrapperStyle = [
+    styles.featureIconWrapper,
+    feature.wrapperColor && { backgroundColor: feature.wrapperColor },
+  ];
+  const badgeStyle = [styles.badge, feature.badgeColor && { backgroundColor: feature.badgeColor }];
+  const badgeTextStyle = [
+    styles.badgeText,
+    feature.badgeTextColor && { color: feature.badgeTextColor },
+  ];
+  const iconColor = feature.iconColor || '#1d9bf0';
+
+  return (
+    <TouchableOpacity style={styles.featureButton} activeOpacity={0.85} onPress={onPress}>
+      <View style={wrapperStyle}>
+        {feature.iconName ? (
+          <Ionicons name={feature.iconName} size={32} color={iconColor} />
+        ) : (
+          <Image
+            source={feature.icon}
+            style={[styles.featureIcon, feature.iconTint && { tintColor: feature.iconTint }]}
+            resizeMode="contain"
+          />
+        )}
       </View>
-    ) : null}
-  </TouchableOpacity>
-);
+      <Text style={styles.featureLabel}>{feature.title}</Text>
+      {feature.badge ? (
+        <View style={badgeStyle}>
+          <Text style={badgeTextStyle}>{feature.badge}</Text>
+        </View>
+      ) : null}
+    </TouchableOpacity>
+  );
+};
 
 const PartnerCard = ({ card, style }) => (
   <View style={[styles.partnerCard, style]}>
-    <View style={styles.partnerIconWrapper}>
+    <View
+      style={[
+        styles.partnerIconWrapper,
+        card.iconBackground && { backgroundColor: card.iconBackground },
+      ]}
+    >
       {card.icon ? (
-        <Image source={card.icon} style={styles.partnerIcon} resizeMode="contain" />
+        <Image
+          source={card.icon}
+          style={[styles.partnerIcon, card.iconTint && { tintColor: card.iconTint }]}
+          resizeMode="contain"
+        />
       ) : (
-        <Ionicons name={card.iconName} size={24} color="#1d9bf0" />
+        <Ionicons name={card.iconName} size={24} color={card.iconColor || '#1d9bf0'} />
       )}
     </View>
     <Text style={styles.partnerTitle}>{card.title}</Text>
     <Text style={styles.partnerSubtitle}>{card.subtitle}</Text>
-    <Text style={styles.partnerMeta}>{card.meta}</Text>
+    <Text style={[styles.partnerMeta, card.metaColor && { color: card.metaColor }]}>{card.meta}</Text>
   </View>
 );
 
@@ -323,6 +521,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     marginRight: 12,
+    borderRadius: 28,
   },
   coachContent: {
     flex: 1,
@@ -356,6 +555,57 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 16,
   },
+  healthGaugeCard: {
+    marginHorizontal: 24,
+    marginTop: 18,
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    padding: 18,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  healthGaugeHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  healthGaugeTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1f2d3d',
+  },
+  healthGaugePoints: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1d9bf0',
+  },
+  healthGaugeSubtitle: {
+    marginTop: 8,
+    fontSize: 13,
+    color: '#64748b',
+    lineHeight: 18,
+  },
+  healthGaugeMeter: {
+    marginTop: 14,
+    height: 10,
+    borderRadius: 6,
+    backgroundColor: '#e2e8f0',
+    overflow: 'hidden',
+  },
+  healthGaugeMeterFill: {
+    height: '100%',
+    borderRadius: 6,
+    backgroundColor: '#1d9bf0',
+  },
+  healthGaugeMeta: {
+    marginTop: 10,
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#1f2d3d',
+  },
   sectionCard: {
     marginHorizontal: 24,
     marginTop: 18,
@@ -369,14 +619,18 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
   },
-  featureRow: {
+  featureGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
   },
   featureButton: {
-    flex: 1,
+    width: '25%',
+    flexGrow: 0,
+    minWidth: 74,
     alignItems: 'center',
     paddingHorizontal: 4,
+    marginBottom: 18,
   },
   featureIconWrapper: {
     backgroundColor: '#f6f7fb',
@@ -421,14 +675,19 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#1f2d3d',
   },
-  partnerRow: {
-    flexDirection: 'row',
-    marginHorizontal: 24,
+  sectionLink: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#1d9bf0',
+  },
+  partnerScroll: {
     marginTop: 12,
-    justifyContent: 'space-between',
+  },
+  partnerScrollContent: {
+    paddingHorizontal: 24,
   },
   partnerCard: {
-    flex: 1,
+    width: 220,
     borderRadius: 18,
     paddingVertical: 20,
     paddingHorizontal: 16,
@@ -438,15 +697,14 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 6,
     elevation: 2,
-  },
-  partnerCardLeft: {
-    marginRight: 10,
-  },
-  partnerCardRight: {
-    marginLeft: 10,
+    marginRight: 16,
   },
   partnerIconWrapper: {
+    borderRadius: 12,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
     marginBottom: 10,
+    alignSelf: 'flex-start',
   },
   partnerIcon: {
     width: 60,
@@ -467,6 +725,80 @@ const styles = StyleSheet.create({
     marginTop: 4,
     color: '#1d9bf0',
     fontWeight: '600',
+  },
+  voucherSection: {
+    marginTop: 20,
+  },
+  voucherScrollContent: {
+    paddingLeft: 24,
+  },
+  voucherCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    padding: 20,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  voucherTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1f2d3d',
+  },
+  voucherDescription: {
+    marginTop: 8,
+    fontSize: 13,
+    color: '#64748b',
+    lineHeight: 18,
+  },
+  voucherMetaRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  voucherPointsPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fef3c7',
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  voucherPointsText: {
+    marginLeft: 6,
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#92400e',
+  },
+  voucherAction: {
+    backgroundColor: '#1d9bf0',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  voucherActionText: {
+    color: '#ffffff',
+    fontWeight: '600',
+    fontSize: 13,
+  },
+  voucherIndicatorRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 12,
+  },
+  voucherIndicator: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#cbd5f5',
+    marginHorizontal: 4,
+  },
+  voucherIndicatorActive: {
+    width: 16,
+    backgroundColor: '#1d9bf0',
   },
   summaryCard: {
     marginHorizontal: 24,
