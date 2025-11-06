@@ -100,6 +100,16 @@ export function AppDataProvider({ children }) {
     missionStats: { ...demoData.missionStats, challengeActive: false, completedToday: false },
   });
   const [gateStatus, setGateStatus] = useState(hydrateGateStatus());
+  const [gamificationExperiences, setGamificationExperiences] = useState(() =>
+    demoData.gamificationExperiences.map((experience) => ({
+      ...experience,
+      status: 'available',
+      progress: experience.initialProgress ?? 0,
+      lastScore: 0,
+      completedAt: null,
+    }))
+  );
+  const [sessionPointsEarned, setSessionPointsEarned] = useState(0);
 
   useEffect(() => {
     const loadData = async () => {
@@ -236,6 +246,78 @@ export function AppDataProvider({ children }) {
     persist(STORAGE_KEYS.missions, payload);
   };
 
+  const startExperience = (experienceId) => {
+    setGamificationExperiences((prev) =>
+      prev.map((experience) => {
+        if (experience.id !== experienceId) {
+          return experience;
+        }
+        if (experience.status === 'completed') {
+          return experience;
+        }
+        return {
+          ...experience,
+          status: 'in-progress',
+        };
+      })
+    );
+  };
+
+  const completeExperience = (experienceId) => {
+    let awarded = 0;
+    setGamificationExperiences((prev) =>
+      prev.map((experience) => {
+        if (experience.id !== experienceId) {
+          return experience;
+        }
+        if (experience.status === 'completed') {
+          return experience;
+        }
+        awarded = experience.points;
+        return {
+          ...experience,
+          status: 'completed',
+          progress: 100,
+          lastScore: experience.points,
+          completedAt: new Date().toISOString(),
+        };
+      })
+    );
+    if (awarded) {
+      setSessionPointsEarned((prev) => prev + awarded);
+    }
+  };
+
+  const updateExperienceProgress = (experienceId, progressValue) => {
+    setGamificationExperiences((prev) =>
+      prev.map((experience) => {
+        if (experience.id !== experienceId) {
+          return experience;
+        }
+        if (experience.status === 'completed') {
+          return experience;
+        }
+        return {
+          ...experience,
+          progress: Math.min(Math.max(progressValue, 0), 100),
+        };
+      })
+    );
+  };
+
+  const resetExperiences = () => {
+    setGamificationExperiences(() =>
+      demoData.gamificationExperiences.map((experience) => ({
+        ...experience,
+        status: 'available',
+        progress: experience.initialProgress ?? 0,
+        lastScore: 0,
+        completedAt: null,
+      }))
+    );
+    setSessionPointsEarned(0);
+  };
+
   const verifyGate = async () => {
     const doneCount = mcu.tasks.filter((task) => task.done).length;
     const completionPct = mcu.tasks.length ? doneCount / mcu.tasks.length : 0;
@@ -278,6 +360,8 @@ export function AppDataProvider({ children }) {
       mcu,
       missionsToday: missionsState.missionsToday,
       missionStats: missionsState.missionStats,
+      sessionPointsEarned,
+      gamificationExperiences,
       iot: demoData.iot,
       gateRules: demoData.gateRules,
       gateStatus,
@@ -287,8 +371,20 @@ export function AppDataProvider({ children }) {
       toggleMission,
       startDailyChallenge,
       verifyGate,
+      startExperience,
+      completeExperience,
+      updateExperienceProgress,
+      resetExperiences,
     }),
-    [loading, profile, mcu, missionsState, gateStatus]
+    [
+      loading,
+      profile,
+      mcu,
+      missionsState,
+      gateStatus,
+      sessionPointsEarned,
+      gamificationExperiences,
+    ]
   );
 
   return <AppDataContext.Provider value={contextValue}>{children}</AppDataContext.Provider>;
@@ -301,4 +397,3 @@ export const useAppData = () => {
   }
   return ctx;
 };
-
