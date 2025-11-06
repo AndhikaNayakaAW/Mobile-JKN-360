@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 const actions = [
   { key: 'back', icon: 'chevron-back', type: 'secondary' },
   { key: 'home', icon: 'home', type: 'primary' },
-  { key: 'logout', icon: 'log-out-outline', type: 'secondary' },
+  { key: 'profile', icon: 'person-circle-outline', type: 'secondary' },
 ];
 
 export default function FooterToolbar() {
@@ -26,8 +26,8 @@ export default function FooterToolbar() {
       case 'home':
         navigation.navigate('Beranda');
         break;
-      case 'logout':
-        navigation.navigate('Logout', { title: 'Logout' });
+      case 'profile':
+        navigation.navigate('Profil Pekerjaan');
         break;
       default:
         break;

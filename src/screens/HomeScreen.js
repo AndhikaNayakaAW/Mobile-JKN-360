@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Alert,
   Image,
   ActivityIndicator,
   Linking,
@@ -32,7 +33,8 @@ const assets = {
 
 export default function HomeScreen() {
   const navigation = useNavigation();
-  const { loading, mcu, missionsToday, missionStats, iot } = useAppData();
+  const { loading, mcu, missionsToday, missionStats, iot, gateStatus, redeemVoucher } =
+    useAppData();
 
   if (loading) {
     return (
@@ -46,6 +48,44 @@ export default function HomeScreen() {
   const activeMission = useMemo(
     () => missionsToday.find((mission) => !mission.done) || missionsToday[0],
     [missionsToday]
+  );
+
+  const quickAccessItems = useMemo(
+    () => [
+      {
+        key: 'meals',
+        title: 'Find Your Meals',
+        iconName: 'restaurant-outline',
+        route: 'Find Your Meals',
+        background: '#fef3c7',
+        iconColor: '#c2410c',
+      },
+      {
+        key: 'sport',
+        title: 'Sport',
+        iconName: 'barbell-outline',
+        route: 'Sport',
+        background: '#e0f2fe',
+        iconColor: '#0c4a6e',
+      },
+      {
+        key: 'careline',
+        title: 'Care Line',
+        iconName: 'moon-outline',
+        route: 'Care Line 24 Jam',
+        background: '#ede9fe',
+        iconColor: '#5b21b6',
+      },
+      {
+        key: 'mental-health',
+        title: 'Mental Health',
+        iconName: 'happy-outline',
+        route: 'Mental Health',
+        background: '#dcfce7',
+        iconColor: '#166534',
+      },
+    ],
+    []
   );
 
   const riskPalette = {
@@ -66,57 +106,59 @@ export default function HomeScreen() {
   const featureItems = useMemo(
     () => [
       {
+        key: 'gamification',
         title: 'Gamifikasi',
         icon: assets.gamifikasi,
         navigateTo: 'Gamifikasi',
       },
       {
+        key: 'job-profile',
         title: 'Profil Pekerjaan',
         iconName: 'briefcase-outline',
         navigateTo: 'Profil Pekerjaan',
       },
       {
+        key: 'followup-mcu',
         title: 'Follow-Up MCU',
         icon: assets.mcu,
         navigateTo: 'Follow-Up MCU',
         badge: `Risk: ${mcu.riskLevel}`,
-        wrapperColor: riskTheme.surface,
-        iconTint: riskTheme.accent,
-        badgeColor: riskTheme.surface,
         badgeTextColor: riskTheme.accent,
       },
       {
+        key: 'collective-devices',
         title: 'Collective Devices',
         icon: assets.iot,
         navigateTo: 'Integrasi IoT',
         badge: deviceTheme.label,
-        wrapperColor: deviceTheme.surface,
-        iconTint: deviceTheme.accent,
-        badgeColor: deviceTheme.surface,
         badgeTextColor: deviceTheme.accent,
       },
       {
+        key: 'gate',
         title: 'Gate NFNE',
         icon: assets.gate,
         navigateTo: 'Gate NFNE',
       },
       {
+        key: 'activity-report',
         title: 'Laporan Aktivitas',
         icon: assets.aktivitas,
         navigateTo: 'Laporan Aktivitas',
       },
       {
+        key: 'more-menu',
         title: 'Menu Lainnya',
         icon: assets.lainnya,
         navigateTo: 'Menu Lainnya',
       },
     ],
-    [deviceTheme, mcu.riskLevel, riskTheme]
+    [deviceTheme.label, deviceTheme.accent, mcu.riskLevel, riskTheme.accent]
   );
 
   const partnerCards = useMemo(
     () => [
       {
+        key: 'strava',
         title: 'STRAVA',
         subtitle: `${iot.strava.stepsToday.toLocaleString()} langkah`,
         meta: `Sinkron ${formatTime(iot.strava.syncedAt)}`,
@@ -125,6 +167,7 @@ export default function HomeScreen() {
         iconBackground: '#ecf4ff',
       },
       {
+        key: 'heart-rate',
         title: `${iot.bloodPressure.systolic}/${iot.bloodPressure.diastolic} mmHg`,
         subtitle: 'Detak Jantung',
         meta: `${iot.bloodPressure.hr} bpm`,
@@ -133,15 +176,16 @@ export default function HomeScreen() {
         iconBackground: '#fee2e2',
       },
       {
+        key: 'heavy',
         title: 'HEAVY',
         subtitle: 'Sinkron latihan kekuatan',
-        meta: 'Terhubung',
+        meta: isIotConnected ? 'Terhubung' : 'Belum Terhubung',
         icon: assets.heavy,
-        metaColor: '#10b981',
-        iconBackground: '#dcfce7',
+        metaColor: isIotConnected ? '#10b981' : '#ef4444',
+        iconBackground: isIotConnected ? '#dcfce7' : '#fee2e2',
       },
     ],
-    [iot]
+    [iot, isIotConnected]
   );
 
   const voucherAds = useMemo(
@@ -218,11 +262,108 @@ export default function HomeScreen() {
   );
 
   const handleFeaturePress = (feature) => {
+    if (feature.key === 'gate') {
+      const status = gateStatus?.status || 'Belum Diverifikasi';
+      const reasons = gateStatus?.reasons?.length
+        ? `• ${gateStatus.reasons.join('\n• ')}`
+        : 'Semua syarat gate terpenuhi.';
+      const followUpMessage =
+        status === 'Belum Lolos Gate' || status === 'Belum Diverifikasi'
+          ? 'Segera lengkapi follow-up MCU agar bisa melewati Gate NFNE.'
+          : 'Anda siap melewati Gate NFNE.';
+      Alert.alert(
+        'Status Gate NFNE',
+        `Status: ${status}\n${reasons}\n\n${followUpMessage}`,
+        [
+          { text: 'Lihat Detail', onPress: () => navigation.navigate(feature.navigateTo) },
+          { text: 'Tutup', style: 'cancel' },
+        ]
+      );
+      return;
+    }
     if (feature.externalUrl) {
       Linking.openURL(feature.externalUrl).catch(() => navigation.navigate(feature.navigateTo));
       return;
     }
     navigation.navigate(feature.navigateTo);
+  };
+
+  const handlePartnerPress = (cardKey) => {
+    switch (cardKey) {
+      case 'strava': {
+        const steps = iot.strava.stepsToday.toLocaleString('id-ID');
+        Alert.alert(
+          'STRAVA Terhubung',
+          `Langkah hari ini: ${steps}\nSinkron terakhir: ${formatTime(
+            iot.strava.syncedAt
+          )}\nStatus integrasi: Aktif`,
+          [
+            { text: 'Buka Collective Devices', onPress: () => navigation.navigate('Integrasi IoT') },
+            { text: 'Tutup', style: 'cancel' },
+          ]
+        );
+        break;
+      }
+      case 'heavy': {
+        const statusText = isIotConnected
+          ? 'Perangkat latihan berat sudah terhubung.'
+          : 'Perangkat belum terhubung, lakukan pairing terlebih dahulu.';
+        Alert.alert(
+          'Heavy Status',
+          `${statusText}\n\nJika belum menyelesaikan MCU, segera lakukan follow-up agar data latihan tercatat.`,
+          [
+            {
+              text: 'Ke Follow-Up MCU',
+              onPress: () => navigation.navigate('Follow-Up MCU'),
+            },
+            { text: 'Tutup', style: 'cancel' },
+          ]
+        );
+        break;
+      }
+      case 'heart-rate':
+      default:
+        Alert.alert(
+          'Detak Jantung',
+          `Tekanan darah terakhir ${iot.bloodPressure.systolic}/${iot.bloodPressure.diastolic} mmHg dengan detak ${iot.bloodPressure.hr} bpm.`,
+          [{ text: 'Tutup', style: 'cancel' }]
+        );
+        break;
+    }
+  };
+
+  const handleQuickAccessPress = (item) => {
+    navigation.navigate(item.route, { title: item.title });
+  };
+
+  const tryRedeemVoucher = (voucher) => {
+    const success = redeemVoucher(voucher.id, voucher.points);
+    if (success) {
+      Alert.alert(
+        'Tukar Berhasil',
+        `Voucher ${voucher.title} siap digunakan. Cek riwayatmu di Gamifikasi.`
+      );
+    } else {
+      Alert.alert(
+        'Poin Tidak Cukup',
+        'Poin kamu tidak mencukupi untuk penukaran ini. Coba lagi setelah menambah poin.'
+      );
+    }
+  };
+
+  const handleVoucherPress = (voucher) => {
+    if (totalPoints < voucher.points) {
+      Alert.alert(
+        'Poin Belum Cukup',
+        `Kumpulkan ${voucher.points - totalPoints} poin lagi untuk menukar ${voucher.title}.`
+      );
+      return;
+    }
+    const message = `${voucher.description}\n\nTukar dengan ${voucher.points} poin dari Health Gauge.`;
+    Alert.alert(voucher.title, message, [
+      { text: 'Batal', style: 'cancel' },
+      { text: 'Tukar Sekarang', onPress: () => tryRedeemVoucher(voucher) },
+    ]);
   };
 
   return (
@@ -291,7 +432,7 @@ export default function HomeScreen() {
           <View style={styles.featureGrid}>
             {featureItems.map((feature) => (
               <FeatureButton
-                key={feature.title}
+                key={feature.key}
                 feature={feature}
                 onPress={() => handleFeaturePress(feature)}
               />
@@ -316,9 +457,19 @@ export default function HomeScreen() {
           contentContainerStyle={styles.partnerScrollContent}
         >
           {partnerCards.map((card) => (
-            <PartnerCard key={card.title} card={card} />
+            <PartnerCard key={card.key} card={card} onPress={() => handlePartnerPress(card.key)} />
           ))}
         </ScrollView>
+
+        <View style={styles.quickAccessCard}>
+          {quickAccessItems.map((item) => (
+            <QuickAccessButton
+              key={item.key}
+              item={item}
+              onPress={() => handleQuickAccessPress(item)}
+            />
+          ))}
+        </View>
 
         <View style={styles.voucherSection}>
           <ScrollView
@@ -333,7 +484,12 @@ export default function HomeScreen() {
             ]}
           >
             {voucherAds.map((ad) => (
-              <View key={ad.id} style={[styles.voucherCard, { width: voucherCardWidth }]}>
+              <TouchableOpacity
+                key={ad.id}
+                style={[styles.voucherCard, { width: voucherCardWidth }]}
+                activeOpacity={0.9}
+                onPress={() => handleVoucherPress(ad)}
+              >
                 <Text style={styles.voucherTitle}>{ad.title}</Text>
                 <Text style={styles.voucherDescription}>{ad.description}</Text>
                 <View style={styles.voucherMetaRow}>
@@ -344,12 +500,12 @@ export default function HomeScreen() {
                   <TouchableOpacity
                     style={styles.voucherAction}
                     activeOpacity={0.85}
-                    onPress={() => navigation.navigate('Gamifikasi')}
+                    onPress={() => handleVoucherPress(ad)}
                   >
                     <Text style={styles.voucherActionText}>Tukar</Text>
                   </TouchableOpacity>
                 </View>
-              </View>
+              </TouchableOpacity>
             ))}
           </ScrollView>
           <View style={styles.voucherIndicatorRow}>
@@ -370,7 +526,7 @@ export default function HomeScreen() {
           <View style={styles.summaryRow}>
             <SummaryItem label="Risk okupasi" value={mcu.riskLevel} />
             <SummaryItem label="Paket MCU" value={mcu.paket} />
-            <SummaryItem label="Tantangan aktif" value={`${missionStats.points} poin`} />
+            <SummaryItem label="Tantangan aktif" value={`${totalPoints} poin`} />
           </View>
           <Text style={styles.summaryCaption}>
             Lengkapi biodata pekerjaan untuk personalisasi paket MCU dan follow-up.
@@ -417,8 +573,27 @@ const FeatureButton = ({ feature, onPress }) => {
   );
 };
 
-const PartnerCard = ({ card, style }) => (
-  <View style={[styles.partnerCard, style]}>
+const QuickAccessButton = ({ item, onPress }) => (
+  <TouchableOpacity style={styles.quickAccessButton} activeOpacity={0.85} onPress={onPress}>
+    <View
+      style={[
+        styles.quickAccessIconWrapper,
+        item.background && { backgroundColor: item.background },
+      ]}
+    >
+      <Ionicons name={item.iconName} size={22} color={item.iconColor || '#0f172a'} />
+    </View>
+    <Text style={styles.quickAccessLabel}>{item.title}</Text>
+  </TouchableOpacity>
+);
+
+const PartnerCard = ({ card, onPress }) => (
+  <TouchableOpacity
+    style={styles.partnerCard}
+    activeOpacity={0.9}
+    onPress={onPress}
+    accessibilityRole="button"
+  >
     <View
       style={[
         styles.partnerIconWrapper,
@@ -438,7 +613,7 @@ const PartnerCard = ({ card, style }) => (
     <Text style={styles.partnerTitle}>{card.title}</Text>
     <Text style={styles.partnerSubtitle}>{card.subtitle}</Text>
     <Text style={[styles.partnerMeta, card.metaColor && { color: card.metaColor }]}>{card.meta}</Text>
-  </View>
+  </TouchableOpacity>
 );
 
 const SummaryItem = ({ label, value }) => (
@@ -605,6 +780,39 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: '#1f2d3d',
+  },
+  quickAccessCard: {
+    marginHorizontal: 24,
+    marginTop: 20,
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    paddingVertical: 16,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  quickAccessButton: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  quickAccessIconWrapper: {
+    width: 52,
+    height: 52,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
+  quickAccessLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#1f2d3d',
+    textAlign: 'center',
   },
   sectionCard: {
     marginHorizontal: 24,

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { demoData, STORAGE_KEYS } from '../data/fixtures';
 
@@ -318,6 +318,25 @@ export function AppDataProvider({ children }) {
     setSessionPointsEarned(0);
   };
 
+  const redeemVoucher = (voucherId, cost) => {
+    let redeemed = false;
+    setMissionsState((prev) => {
+      const currentPoints = prev.missionStats.points || 0;
+      if (currentPoints < cost) {
+        return prev;
+      }
+      redeemed = true;
+      const missionStats = {
+        ...prev.missionStats,
+        points: Math.max(currentPoints - cost, 0),
+      };
+      const payload = { missionsToday: prev.missionsToday, missionStats };
+      persist(STORAGE_KEYS.missions, payload);
+      return payload;
+    });
+    return redeemed;
+  };
+
   const verifyGate = async () => {
     const doneCount = mcu.tasks.filter((task) => task.done).length;
     const completionPct = mcu.tasks.length ? doneCount / mcu.tasks.length : 0;
@@ -375,6 +394,7 @@ export function AppDataProvider({ children }) {
       completeExperience,
       updateExperienceProgress,
       resetExperiences,
+      redeemVoucher,
     }),
     [
       loading,
@@ -384,6 +404,7 @@ export function AppDataProvider({ children }) {
       gateStatus,
       sessionPointsEarned,
       gamificationExperiences,
+      redeemVoucher,
     ]
   );
 

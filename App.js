@@ -45,6 +45,22 @@ export default function App() {
           <Stack.Screen name="Laporan Aktivitas" component={ActivityReportScreen} />
           <Stack.Screen name="Menu Lainnya" component={MoreMenuScreen} />
           <Stack.Screen
+            name="Find Your Meals"
+            component={PlaceholderScreen}
+            options={{ title: 'Find Your Meals' }}
+          />
+          <Stack.Screen name="Sport" component={PlaceholderScreen} options={{ title: 'Sport' }} />
+          <Stack.Screen
+            name="Care Line 24 Jam"
+            component={PlaceholderScreen}
+            options={{ title: 'Care Line 24 Jam' }}
+          />
+          <Stack.Screen
+            name="Mental Health"
+            component={PlaceholderScreen}
+            options={{ title: 'Mental Health' }}
+          />
+          <Stack.Screen
             name="Logout"
             component={PlaceholderScreen}
             options={{ title: 'Logout' }}
